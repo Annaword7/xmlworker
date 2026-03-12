@@ -2,21 +2,22 @@
  * Telegram notification proxy — deploy to Railway
  *
  * Railway setup:
- *   1. Push this project (or just server.js + package.json) to a GitHub repo
+ *   1. Push this project to a GitHub/GitLab repo
  *   2. New project → Deploy from GitHub repo
  *   3. Variables tab → add:
  *        TELEGRAM_BOT_TOKEN  = your bot token
- *        TELEGRAM_CHAT_ID    = 170963862
- *        NOTIFY_SECRET       = any random string, e.g. "xf-notify-a8k2"
- *   4. Copy the Railway public URL → paste into background.js as PROXY_URL
+ *        TELEGRAM_CHAT_ID    = your chat ID
+ *        ALLOWED_ORIGINS     = comma-separated chrome-extension:// IDs
+ *                              e.g. chrome-extension://abc123,chrome-extension://def456
+ *   4. Copy the Railway public URL → paste into popup.js as PROXY_URL
  */
 
 import http from 'http';
 
-const PORT                = process.env.PORT || 3000;
-const TELEGRAM_BOT_TOKEN  = process.env.TELEGRAM_BOT_TOKEN;
-const TELEGRAM_CHAT_ID    = process.env.TELEGRAM_CHAT_ID;
-const NOTIFY_SECRET       = process.env.NOTIFY_SECRET;
+const PORT               = process.env.PORT || 3000;
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const TELEGRAM_CHAT_ID   = process.env.TELEGRAM_CHAT_ID;
+const ALLOWED_ORIGINS    = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 
 const server = http.createServer(async (req, res) => {
   // Health check
@@ -32,18 +33,20 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Validate Origin header against allowed extension IDs
+  const origin = req.headers['origin'] || '';
+  if (!ALLOWED_ORIGINS.includes(origin)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+
   // Read body
   let raw = '';
   req.on('data', chunk => { raw += chunk; });
   req.on('end', async () => {
     try {
       const body = JSON.parse(raw);
-
-      if (!body.secret || body.secret !== NOTIFY_SECRET) {
-        res.writeHead(401);
-        res.end('Unauthorized');
-        return;
-      }
 
       await fetch(
         `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
