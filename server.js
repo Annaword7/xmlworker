@@ -20,6 +20,24 @@ const TELEGRAM_CHAT_ID   = process.env.TELEGRAM_CHAT_ID;
 const ALLOWED_ORIGINS    = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 
 const server = http.createServer(async (req, res) => {
+<<<<<<< HEAD
+=======
+  // CORS headers
+  const origin = req.headers['origin'] || '';
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  // Preflight
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+>>>>>>> 0fddd42 (Update)
   // Health check
   if (req.method === 'GET') {
     res.writeHead(200);
@@ -34,7 +52,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Validate Origin header against allowed extension IDs
+<<<<<<< HEAD
   const origin = req.headers['origin'] || '';
+=======
+>>>>>>> 0fddd42 (Update)
   if (!ALLOWED_ORIGINS.includes(origin)) {
     res.writeHead(403);
     res.end('Forbidden');
